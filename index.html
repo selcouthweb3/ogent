@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>OGent — AI Agent on OpenGradient</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0a0c10; --surface: #11141a; --border: #1e2330;
+      --accent: #00e5ff; --accent2: #7b5ea7; --text: #e2e8f0;
+      --muted: #64748b; --green: #22c55e;
+      --mono: 'Space Mono', monospace; --sans: 'DM Sans', sans-serif;
+    }
+    body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; display: flex; flex-direction: column; }
+    header { display: flex; align-items: center; justify-content: space-between; padding: 1rem 2rem; border-bottom: 1px solid var(--border); background: rgba(10,12,16,0.9); backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 100; }
+    .logo { display: flex; align-items: center; gap: 0.75rem; }
+    .logo-icon { width: 36px; height: 36px; background: linear-gradient(135deg, var(--accent), var(--accent2)); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 14px; font-weight: 700; color: var(--bg); }
+    .logo-text { font-family: var(--mono); font-size: 1rem; letter-spacing: 0.1em; }
+    .logo-sub { font-size: 0.65rem; color: var(--muted); letter-spacing: 0.15em; text-transform: uppercase; }
+    .network-badge { display: flex; align-items: center; gap: 0.5rem; font-family: var(--mono); font-size: 0.7rem; color: var(--accent); border: 1px solid var(--accent); border-radius: 100px; padding: 0.3rem 0.8rem; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(1.4); } }
+    main { flex: 1; display: flex; max-width: 900px; width: 100%; margin: 0 auto; padding: 2rem; flex-direction: column; gap: 1.5rem; }
+    .info-strip { display: flex; gap: 1rem; flex-wrap: wrap; }
+    .info-card { flex: 1; min-width: 120px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem 1rem; }
+    .info-card .label { font-family: var(--mono); font-size: 0.6rem; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 0.3rem; }
+    .info-card .value { font-family: var(--mono); font-size: 0.8rem; color: var(--accent); }
+    .messages { flex: 1; min-height: 400px; max-height: 450px; overflow-y: auto; display: flex; flex-direction: column; gap: 1rem; padding: 1.25rem; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; scroll-behavior: smooth; }
+    .messages::-webkit-scrollbar { width: 4px; }
+    .messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+    .msg { display: flex; flex-direction: column; gap: 0.35rem; animation: fadeUp 0.3s ease; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .msg.user { align-items: flex-end; }
+    .msg.agent { align-items: flex-start; }
+    .msg-label { font-family: var(--mono); font-size: 0.65rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+    .msg.agent .msg-label { color: var(--accent); }
+    .msg-bubble { max-width: 80%; padding: 0.75rem 1rem; border-radius: 10px; font-size: 0.9rem; line-height: 1.6; }
+    .msg.user .msg-bubble { background: var(--accent2); color: #fff; border-radius: 10px 10px 2px 10px; }
+    .msg.agent .msg-bubble { background: var(--border); color: var(--text); border-radius: 2px 10px 10px 10px; }
+    .tx-link { font-family: var(--mono); font-size: 0.6rem; color: var(--accent); text-decoration: none; opacity: 0.7; }
+    .tx-link:hover { opacity: 1; }
+    .empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem; color: var(--muted); text-align: center; }
+    .empty-icon { width: 48px; height: 48px; background: linear-gradient(135deg, var(--accent), var(--accent2)); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; opacity: 0.5; }
+    .input-row { display: flex; gap: 0.75rem; }
+    input[type="text"] { flex: 1; background: var(--surface); border: 1px solid var(--border); color: var(--text); font-family: var(--sans); font-size: 0.9rem; padding: 0.75rem 1rem; border-radius: 8px; outline: none; transition: border-color 0.2s; }
+    input[type="text"]:focus { border-color: var(--accent); }
+    input[type="text"]::placeholder { color: var(--muted); }
+    .btn { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.08em; padding: 0.75rem 1.25rem; background: var(--accent); color: var(--bg); border: none; border-radius: 8px; cursor: pointer; font-weight: 700; transition: all 0.2s; white-space: nowrap; }
+    .btn:hover { background: #33eaff; transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+    .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+    .btn-ghost:hover { color: var(--text); border-color: var(--muted); background: transparent; }
+    .thinking { display: none; align-items: center; gap: 0.5rem; color: var(--muted); font-size: 0.8rem; font-style: italic; padding: 0.5rem 0; }
+    .thinking.visible { display: flex; }
+    .thinking-dots span { display: inline-block; width: 5px; height: 5px; background: var(--accent); border-radius: 50%; animation: bounce 1.2s infinite; }
+    .thinking-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .thinking-dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce { 0%, 80%, 100% { transform: translateY(0); } 40% { transform: translateY(-6px); } }
+    footer { text-align: center; padding: 1rem; font-size: 0.7rem; color: var(--muted); border-top: 1px solid var(--border); font-family: var(--mono); }
+    footer a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <div class="logo-icon">OG</div>
+    <div>
+      <div class="logo-text">OGent</div>
+      <div class="logo-sub">AI Agent on OpenGradient</div>
+    </div>
+  </div>
+  <div class="network-badge"><div class="dot"></div>BASE SEPOLIA</div>
+</header>
+<main>
+  <div class="info-strip">
+    <div class="info-card"><div class="label">Model</div><div class="value">Claude Haiku</div></div>
+    <div class="info-card"><div class="label">Network</div><div class="value">OpenGradient</div></div>
+    <div class="info-card"><div class="label">Inference</div><div class="value">Verifiable TEE</div></div>
+    <div class="info-card"><div class="label">Last TX</div><div class="value" id="lastTx">—</div></div>
+  </div>
+  <div class="messages" id="messages">
+    <div class="empty-state" id="emptyState">
+      <div class="empty-icon">🤖</div>
+      <div>Ask OGent anything.<br/>Every response is verified on-chain.</div>
+    </div>
+  </div>
+  <div class="thinking" id="thinking">
+    <div class="thinking-dots"><span></span><span></span><span></span></div>
+    OGent is thinking on-chain...
+  </div>
+  <div class="input-row">
+    <input type="text" id="chatInput" placeholder="Ask anything..." onkeydown="if(event.key==='Enter') sendChat()"/>
+    <button class="btn" id="sendBtn" onclick="sendChat()">SEND →</button>
+    <button class="btn btn-ghost" onclick="resetChat()">RESET</button>
+  </div>
+</main>
+<footer>
+  Powered by <a href="https://opengradient.ai" target="_blank">OpenGradient</a> ·
+  Verifiable AI on Base Sepolia ·
+  <a href="https://explorer.opengradient.ai" target="_blank">Block Explorer</a>
+</footer>
+<script>
+  const API = 'http://localhost:5000';
+
+  async function sendChat() {
+    const input = document.getElementById('chatInput');
+    const msg = input.value.trim();
+    if (!msg) return;
+    addMessage('user', msg);
+    input.value = '';
+    setLoading(true);
+    try {
+      const res = await fetch(`${API}/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: msg })
+      });
+      const data = await res.json();
+      if (data.error) {
+        addMessage('agent', 'Error: ' + data.error);
+      } else {
+        const text = typeof data.response === 'object' ? data.response.content : data.response;
+        addMessage('agent', text, data.tx_hash);
+        document.getElementById('lastTx').textContent = data.tx_hash ? data.tx_hash.slice(0,8)+'...' : 'external';
+      }
+    } catch (e) {
+      addMessage('agent', 'Could not reach agent. Is agent.py running on port 5000?');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function addMessage(role, text, txHash) {
+    const messages = document.getElementById('messages');
+    const empty = document.getElementById('emptyState');
+    if (empty) empty.remove();
+    const div = document.createElement('div');
+    div.className = `msg ${role}`;
+    let metaHtml = txHash ? `<a class="tx-link" href="https://explorer.opengradient.ai/tx/${txHash}" target="_blank">🔗 tx: ${txHash.slice(0,10)}...</a>` : '';
+    div.innerHTML = `
+      <div class="msg-label">${role === 'user' ? 'YOU' : 'OGENT'}</div>
+      <div class="msg-bubble">${text}</div>
+      ${metaHtml}
+    `;
+    messages.appendChild(div);
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  function setLoading(loading) {
+    document.getElementById('sendBtn').disabled = loading;
+    document.getElementById('thinking').classList.toggle('visible', loading);
+  }
+
+  async function resetChat() {
+    await fetch(`${API}/reset`, { method: 'POST' });
+    document.getElementById('messages').innerHTML = `<div class="empty-state" id="emptyState"><div class="empty-icon">🤖</div><div>Ask OGent anything.<br/>Every response is verified on-chain.</div></div>`;
+    document.getElementById('lastTx').textContent = '—';
+  }
+</script>
+</body>
+</html>
